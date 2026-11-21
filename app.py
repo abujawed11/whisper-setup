@@ -53,6 +53,7 @@ def transcribe():
     file = request.files["file"]
     model_size = request.form.get("model", "medium")
     language = request.form.get("language", "en").strip() or None
+    initial_prompt = request.form.get("initial_prompt", "").strip() or None
 
     job_id = uuid.uuid4().hex[:12]
     ext = os.path.splitext(file.filename)[1] or ".bin"
@@ -68,9 +69,11 @@ def transcribe():
             model = get_model(model_size)
 
             yield sse("status", {"message": "Transcribing..."})
-            kwargs = {"beam_size": 5}
+            kwargs = {"beam_size": 5, "vad_filter": True}
             if language:
                 kwargs["language"] = language
+            if initial_prompt:
+                kwargs["initial_prompt"] = initial_prompt
             segments, info = model.transcribe(src_path, **kwargs)
 
             txt_path = os.path.join(OUTPUT_DIR, job_id + ".txt")

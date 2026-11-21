@@ -132,6 +132,7 @@ transcribeBtn.addEventListener("click", async () => {
   form.append("file", selectedFile);
   form.append("model", document.getElementById("modelDropdown").dataset.value);
   form.append("language", document.getElementById("langDropdown").dataset.value);
+  form.append("initial_prompt", document.getElementById("initialPrompt").value);
 
   const resp = await fetch("/transcribe", { method: "POST", body: form });
   const reader = resp.body.getReader();
