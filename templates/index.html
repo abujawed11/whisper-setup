@@ -64,9 +64,12 @@
         </div>
       </div>
 
-      <button class="btn-primary" id="transcribeBtn" disabled>
-        <span class="btn-label">Transcribe</span>
-      </button>
+      <div class="btn-row">
+        <button class="btn-primary" id="transcribeBtn" disabled>
+          <span class="btn-label">Transcribe</span>
+        </button>
+        <button class="btn-stop" id="stopBtn" hidden>Stop</button>
+      </div>
 
       <div class="status-line" id="statusLine"></div>
     </section>
@@ -80,6 +83,7 @@
             <button type="button" class="view-btn" data-view="plain">Plain text</button>
           </div>
           <div class="actions" id="downloadActions" hidden>
+            <button class="btn-ghost" id="copyAllBtn" type="button">Copy all</button>
             <a class="btn-ghost" id="dlTxt" href="#">.txt</a>
             <a class="btn-ghost" id="dlSrt" href="#">.srt</a>
           </div>

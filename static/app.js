@@ -9,9 +9,34 @@ const dlTxt = document.getElementById("dlTxt");
 const dlSrt = document.getElementById("dlSrt");
 const plainTextEl = document.getElementById("plainText");
 const viewToggle = document.getElementById("viewToggle");
+const stopBtn = document.getElementById("stopBtn");
+const copyAllBtn = document.getElementById("copyAllBtn");
 
 let selectedFile = null;
 let plainTextParts = [];
+let currentJobId = null;
+let isStopping = false;
+
+stopBtn.addEventListener("click", async () => {
+  if (!currentJobId || isStopping) return;
+  isStopping = true;
+  stopBtn.disabled = true;
+  setStatus("Stopping...", "active");
+  try {
+    await fetch(`/stop/${currentJobId}`, { method: "POST" });
+  } catch (e) {
+    // ignore, stream will just end on its own
+  }
+});
+
+copyAllBtn.addEventListener("click", async () => {
+  const text = plainTextParts.join(" ");
+  if (!text) return;
+  await navigator.clipboard.writeText(text);
+  const original = copyAllBtn.textContent;
+  copyAllBtn.textContent = "Copied!";
+  setTimeout(() => { copyAllBtn.textContent = original; }, 1200);
+});
 
 viewToggle.addEventListener("click", (e) => {
   const btn = e.target.closest(".view-btn");
@@ -92,6 +117,11 @@ transcribeBtn.addEventListener("click", async () => {
   if (!selectedFile) return;
 
   transcribeBtn.disabled = true;
+  transcribeBtn.hidden = true;
+  stopBtn.hidden = false;
+  stopBtn.disabled = false;
+  isStopping = false;
+  currentJobId = null;
   downloadActions.hidden = true;
   transcript.innerHTML = "";
   plainTextEl.textContent = "";
@@ -129,19 +159,47 @@ transcribeBtn.addEventListener("click", async () => {
   }
 
   transcribeBtn.disabled = false;
+  transcribeBtn.hidden = false;
+  stopBtn.hidden = true;
 });
 
-let currentJobId = null;
-
 function handleEvent(name, data) {
-  if (name === "status") {
+  if (name === "job") {
+    currentJobId = data.job_id;
+  } else if (name === "status") {
     setStatus(data.message, "active");
   } else if (name === "meta") {
     setStatus(`Language: ${data.language} (${Math.round(data.probability * 100)}%) — transcribing...`, "active");
   } else if (name === "segment") {
     const row = document.createElement("div");
     row.className = "seg";
-    row.innerHTML = `<div class="seg-time">${formatTime(data.start)}</div><div>${escapeHtml(data.text)}</div>`;
+
+    const timeEl = document.createElement("div");
+    timeEl.className = "seg-time";
+    timeEl.textContent = formatTime(data.start);
+
+    const textEl = document.createElement("div");
+    textEl.className = "seg-text";
+    textEl.textContent = data.text;
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "seg-copy";
+    copyBtn.title = "Copy this line";
+    copyBtn.textContent = "⧉";
+    copyBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(data.text);
+      copyBtn.classList.add("copied");
+      copyBtn.textContent = "✓";
+      setTimeout(() => {
+        copyBtn.classList.remove("copied");
+        copyBtn.textContent = "⧉";
+      }, 1000);
+    });
+
+    row.appendChild(timeEl);
+    row.appendChild(textEl);
+    row.appendChild(copyBtn);
     transcript.appendChild(row);
     transcript.scrollTop = transcript.scrollHeight;
 
@@ -150,17 +208,11 @@ function handleEvent(name, data) {
     plainTextEl.scrollTop = plainTextEl.scrollHeight;
   } else if (name === "done") {
     currentJobId = data.job_id;
-    setStatus("Done.", "");
+    setStatus(data.stopped ? "Stopped — partial transcript saved." : "Done.", "");
     dlTxt.href = `/download/${currentJobId}/txt`;
     dlSrt.href = `/download/${currentJobId}/srt`;
     downloadActions.hidden = false;
   } else if (name === "error") {
     setStatus("Error: " + data.message, "error");
   }
-}
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
 }

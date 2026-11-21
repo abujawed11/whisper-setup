@@ -24,6 +24,7 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 app = Flask(__name__)
 _loaded_models = {}
+_stop_flags = {}
 
 
 def get_model(model_size):
@@ -57,9 +58,12 @@ def transcribe():
     ext = os.path.splitext(file.filename)[1] or ".bin"
     src_path = os.path.join(UPLOAD_DIR, job_id + ext)
     file.save(src_path)
+    _stop_flags[job_id] = False
 
     def generate():
+        stopped = False
         try:
+            yield sse("job", {"job_id": job_id})
             yield sse("status", {"message": f"Loading model '{model_size}'..."})
             model = get_model(model_size)
 
@@ -76,15 +80,19 @@ def transcribe():
 
             with open(txt_path, "w", encoding="utf-8") as txt_f, open(srt_path, "w", encoding="utf-8") as srt_f:
                 for i, seg in enumerate(segments, start=1):
+                    if _stop_flags.get(job_id):
+                        stopped = True
+                        break
                     text = seg.text.strip()
                     txt_f.write(text + "\n")
                     srt_f.write(f"{i}\n{srt_timestamp(seg.start)} --> {srt_timestamp(seg.end)}\n{text}\n\n")
                     yield sse("segment", {"start": seg.start, "end": seg.end, "text": text})
 
-            yield sse("done", {"job_id": job_id})
+            yield sse("done", {"job_id": job_id, "stopped": stopped})
         except Exception as e:
             yield sse("error", {"message": str(e)})
         finally:
+            _stop_flags.pop(job_id, None)
             try:
                 os.remove(src_path)
             except OSError:
@@ -99,6 +107,14 @@ def transcribe():
 
 def sse(event, data):
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+@app.route("/stop/<job_id>", methods=["POST"])
+def stop(job_id):
+    if job_id in _stop_flags:
+        _stop_flags[job_id] = True
+        return {"ok": True}
+    return {"ok": False}, 404
 
 
 @app.route("/download/<job_id>/<kind>")
