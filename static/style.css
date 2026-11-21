@@ -284,9 +284,48 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 
-.actions { display: flex; gap: 8px; }
+.actions { display: flex; align-items: center; gap: 8px; }
+
+.view-toggle {
+  display: flex;
+  background: #181b23;
+  border: 1px solid var(--panel-border);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.view-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.view-btn:hover { color: var(--text); }
+
+.view-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.plain-text {
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: #d4d7dd;
+  overflow-y: auto;
+  max-height: 560px;
+  white-space: pre-wrap;
+}
 
 .btn-ghost {
   font-size: 12.5px;

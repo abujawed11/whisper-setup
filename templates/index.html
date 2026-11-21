@@ -74,14 +74,21 @@
     <section class="panel output-panel">
       <div class="output-header">
         <h2>2. Transcript</h2>
-        <div class="actions" id="downloadActions" hidden>
-          <a class="btn-ghost" id="dlTxt" href="#">.txt</a>
-          <a class="btn-ghost" id="dlSrt" href="#">.srt</a>
+        <div class="actions">
+          <div class="view-toggle" id="viewToggle">
+            <button type="button" class="view-btn active" data-view="segments">Segments</button>
+            <button type="button" class="view-btn" data-view="plain">Plain text</button>
+          </div>
+          <div class="actions" id="downloadActions" hidden>
+            <a class="btn-ghost" id="dlTxt" href="#">.txt</a>
+            <a class="btn-ghost" id="dlSrt" href="#">.srt</a>
+          </div>
         </div>
       </div>
-      <div class="transcript" id="transcript">
+      <div class="transcript" id="transcript" data-view="segments">
         <div class="placeholder">Your transcript will stream in here as it's generated.</div>
       </div>
+      <div class="plain-text" id="plainText" hidden></div>
     </section>
   </main>
 </div>

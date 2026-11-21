@@ -7,8 +7,26 @@ const transcript = document.getElementById("transcript");
 const downloadActions = document.getElementById("downloadActions");
 const dlTxt = document.getElementById("dlTxt");
 const dlSrt = document.getElementById("dlSrt");
+const plainTextEl = document.getElementById("plainText");
+const viewToggle = document.getElementById("viewToggle");
 
 let selectedFile = null;
+let plainTextParts = [];
+
+viewToggle.addEventListener("click", (e) => {
+  const btn = e.target.closest(".view-btn");
+  if (!btn) return;
+  viewToggle.querySelectorAll(".view-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  const view = btn.dataset.view;
+  if (view === "plain") {
+    transcript.hidden = true;
+    plainTextEl.hidden = false;
+  } else {
+    transcript.hidden = false;
+    plainTextEl.hidden = true;
+  }
+});
 
 function initDropdown(el) {
   const trigger = el.querySelector(".dropdown-trigger");
@@ -76,6 +94,8 @@ transcribeBtn.addEventListener("click", async () => {
   transcribeBtn.disabled = true;
   downloadActions.hidden = true;
   transcript.innerHTML = "";
+  plainTextEl.textContent = "";
+  plainTextParts = [];
   setStatus("Uploading...", "active");
 
   const form = new FormData();
@@ -124,6 +144,10 @@ function handleEvent(name, data) {
     row.innerHTML = `<div class="seg-time">${formatTime(data.start)}</div><div>${escapeHtml(data.text)}</div>`;
     transcript.appendChild(row);
     transcript.scrollTop = transcript.scrollHeight;
+
+    plainTextParts.push(data.text);
+    plainTextEl.textContent = plainTextParts.join(" ");
+    plainTextEl.scrollTop = plainTextEl.scrollHeight;
   } else if (name === "done") {
     currentJobId = data.job_id;
     setStatus("Done.", "");
