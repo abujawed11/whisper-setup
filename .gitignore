@@ -1,0 +1,23 @@
+# Python virtual environment
+venv/
+__pycache__/
+*.pyc
+
+# Model weights and caches (large, re-downloadable)
+models/
+hf-cache/
+pip-cache/
+
+# Runtime data (user uploads and generated transcripts)
+uploads/
+outputs/
+
+# Logs
+*.log
+
+# Test artifacts
+test.wav
+
+# OS/editor junk
+.DS_Store
+Thumbs.db
