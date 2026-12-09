@@ -36,7 +36,9 @@ F:\whisper-setup\
   models\               - downloaded faster-whisper model weights (gitignored, ~3-4GB each for large)
   hf-cache\             - huggingface_hub cache (gitignored)
   pip-cache\            - pip download cache (gitignored)
-  uploads\              - temp storage for in-progress uploads, auto-deleted after each job (gitignored)
+  uploads\              - uploaded source files; kept (not auto-deleted) after each job so
+                          `/media/<job_id>` can serve them for the synced player — see
+                          "Known gotchas" #7 and PLAN.md 2.9 for the retention follow-up (gitignored)
   outputs\              - saved .txt/.srt transcripts per job_id (gitignored)
   PLAN.md               - full backlog of future features/improvements, prioritized
   CONTEXT.md            - this file
@@ -92,6 +94,13 @@ default and the recommended one in testing (see below).
   KCP, BOM, GST, KTP") per-job so it transcribes correctly instead of being
   phonetically mangled. Empty by default (user types their own list); not
   hardcoded since jargon varies by recording.
+- Audio/video player embedded above the transcript (`<video>` element, plays
+  audio-only files fine too — it just shows the controls bar with no visual
+  track). Served from `/media/<job_id>` via `send_file(..., conditional=True)`
+  for seek/range support. Clicking any segment seeks playback to that
+  segment's start and plays; the currently-playing segment is highlighted
+  (`.seg-active`) and auto-scrolled into view via the player's `timeupdate`
+  event.
 
 ## Design decisions (and why)
 
@@ -156,6 +165,13 @@ default and the recommended one in testing (see below).
    copy-pasted incorrectly into `app.py`). If transcription seems stuck, check
    the terminal running `app.py` for a traceback before assuming it's just slow
    model loading.
+7. **`uploads\` no longer auto-deletes source files after a job finishes** —
+   intentional, since the embedded player (`/media/<job_id>`) needs the
+   original file to exist after transcription completes, not just during it.
+   This means `uploads\` now grows unbounded like `outputs\` already does;
+   there is no retention/cleanup yet (tracked as PLAN.md 2.9). Don't
+   "fix" this by re-adding the delete in `app.py`'s `finally` block — that
+   would silently break the player.
 
 ## Where to go next
 
@@ -163,13 +179,15 @@ See `PLAN.md` for the full prioritized backlog. As of this writing, the agreed
 next steps in order are:
 
 1. ~~VAD filtering + initial_prompt~~ — done (see "Current features" above).
-2. Audio/video player embedded in the UI, synced to the transcript (click a
-   segment to seek playback, highlight the currently-playing segment).
+2. ~~Audio/video player synced to the transcript~~ — done (see "Current
+   features" above and gotcha #7 about the `uploads\` retention tradeoff).
 3. Friendlier error messages (map common exceptions — CUDA OOM, missing DLL,
    bad file format — to clear user-facing text) + a `/health` endpoint that
    checks CUDA is actually available before the UI allows transcribing.
 4. Editable transcript (click to fix text inline, re-export corrected files).
 5. Job history (SQLite-backed list of past transcriptions).
+6. Auto-cleanup of old uploads/outputs (now more relevant since `uploads\`
+   persists files for the player).
 
 Don't jump straight to diarization, batch queues, or translation mode — those
 are lower priority per PLAN.md section 4 unless explicitly asked for.

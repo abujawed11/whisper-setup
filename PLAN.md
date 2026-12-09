@@ -14,8 +14,8 @@ rough effort. Nothing here is built yet unless marked `[done]`.
 
 | # | Feature | Why | Effort |
 |---|---|---|---|
-| 1.1 | **VAD filtering** (`vad_filter=True`) | Strips silence/noise before transcribing; reduces hallucinated text on quiet or empty segments (we saw this bite us — Telugu gibberish, invented Korean text on `large-v3`) | Low |
-| 1.2 | **Initial prompt / vocabulary hints** (`initial_prompt=`) | Feed it known jargon ("Sunstock, DC, KCP, BOM, GST, KTP...") so domain terms transcribe correctly instead of phonetically mangled | Low |
+| 1.1 | **VAD filtering** (`vad_filter=True`) `[done]` | Strips silence/noise before transcribing; reduces hallucinated text on quiet or empty segments (we saw this bite us — Telugu gibberish, invented Korean text on `large-v3`) | Low |
+| 1.2 | **Initial prompt / vocabulary hints** (`initial_prompt=`) `[done]` | Feed it known jargon ("Sunstock, DC, KCP, BOM, GST, KTP...") so domain terms transcribe correctly instead of phonetically mangled | Low |
 | 1.3 | **Word-level timestamps** (`word_timestamps=True`) | Enables click-to-seek on individual words, more precise editing/sync | Low |
 | 1.4 | **Auto language-detection safety net** | Force English for known accented-English use case (already done via UI); but detect + warn if confidence is low so user can re-run with explicit language | Low |
 | 1.5 | **Confidence/uncertainty highlighting** | faster-whisper exposes per-segment `avg_logprob` / `no_speech_prob`; visually flag low-confidence lines (e.g. underline in orange) so the user knows what to double check | Medium |
@@ -42,7 +42,7 @@ rough effort. Nothing here is built yet unless marked `[done]`.
 
 | # | Feature | Why | Effort |
 |---|---|---|---|
-| 3.1 | **Audio/video player synced to transcript** | Embed native `<audio>`/`<video>`; clicking a segment seeks playback to that timestamp, and playback highlights the active segment — the single biggest "feels like a real product" upgrade | Medium |
+| 3.1 | **Audio/video player synced to transcript** `[done]` | Embed native `<audio>`/`<video>`; clicking a segment seeks playback to that timestamp, and playback highlights the active segment — the single biggest "feels like a real product" upgrade | Medium |
 | 3.2 | **Editable transcript** | Click into any line and correct Whisper's mistakes inline; re-export corrected `.txt`/`.srt`/`.docx` | Medium |
 | 3.3 | **Job history / library** | Store past jobs (file name, date, model used, duration) in SQLite; list them on a "History" page so nothing is lost after closing the tab | Medium |
 | 3.4 | **Drag-and-drop multi-file batch queue** | Queue several files, process sequentially, download all when done | Medium |
@@ -71,8 +71,9 @@ rough effort. Nothing here is built yet unless marked `[done]`.
 ## Suggested priority order (next steps)
 
 1. ~~**1.1 VAD filtering** + **1.2 Initial prompt**~~ — done.
-2. **3.1 Audio player synced to transcript** — highest perceived-quality jump.
+2. ~~**3.1 Audio player synced to transcript**~~ — done.
 3. **2.5 Friendly error messages** + **2.6 GPU health check** — prevents confusing moments like the DLL/path bugs we already debugged.
 4. **3.2 Editable transcript** + **3.5 More export formats** — turns this from "a demo" into "a tool I use daily."
 5. **3.3 Job history** — stops losing work, low effort relative to value.
-6. Everything else (diarization, batch queue, translation, LAN mode) as needed.
+6. **2.9 Auto-cleanup of old uploads/outputs** — `uploads\` now persists files for the player (see CONTEXT.md gotcha #7), so this has become more relevant than before.
+7. Everything else (diarization, batch queue, translation, LAN mode) as needed.

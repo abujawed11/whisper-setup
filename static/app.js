@@ -11,6 +11,7 @@ const plainTextEl = document.getElementById("plainText");
 const viewToggle = document.getElementById("viewToggle");
 const stopBtn = document.getElementById("stopBtn");
 const copyAllBtn = document.getElementById("copyAllBtn");
+const mediaPlayer = document.getElementById("mediaPlayer");
 
 let selectedFile = null;
 let plainTextParts = [];
@@ -123,6 +124,9 @@ transcribeBtn.addEventListener("click", async () => {
   isStopping = false;
   currentJobId = null;
   downloadActions.hidden = true;
+  mediaPlayer.hidden = true;
+  mediaPlayer.pause();
+  mediaPlayer.removeAttribute("src");
   transcript.innerHTML = "";
   plainTextEl.textContent = "";
   plainTextParts = [];
@@ -167,6 +171,8 @@ transcribeBtn.addEventListener("click", async () => {
 function handleEvent(name, data) {
   if (name === "job") {
     currentJobId = data.job_id;
+    mediaPlayer.src = `/media/${data.job_id}`;
+    mediaPlayer.hidden = false;
   } else if (name === "status") {
     setStatus(data.message, "active");
   } else if (name === "meta") {
@@ -174,6 +180,13 @@ function handleEvent(name, data) {
   } else if (name === "segment") {
     const row = document.createElement("div");
     row.className = "seg";
+    row.dataset.start = data.start;
+    row.dataset.end = data.end;
+    row.addEventListener("click", (e) => {
+      if (e.target.closest(".seg-copy")) return;
+      mediaPlayer.currentTime = data.start;
+      mediaPlayer.play();
+    });
 
     const timeEl = document.createElement("div");
     timeEl.className = "seg-time";
@@ -217,3 +230,21 @@ function handleEvent(name, data) {
     setStatus("Error: " + data.message, "error");
   }
 }
+
+mediaPlayer.addEventListener("timeupdate", () => {
+  const t = mediaPlayer.currentTime;
+  let activeEl = null;
+  transcript.querySelectorAll(".seg").forEach(seg => {
+    const start = parseFloat(seg.dataset.start);
+    const end = parseFloat(seg.dataset.end);
+    if (t >= start && t < end) {
+      seg.classList.add("seg-active");
+      activeEl = seg;
+    } else {
+      seg.classList.remove("seg-active");
+    }
+  });
+  if (activeEl) {
+    activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+});

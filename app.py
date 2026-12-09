@@ -96,10 +96,8 @@ def transcribe():
             yield sse("error", {"message": str(e)})
         finally:
             _stop_flags.pop(job_id, None)
-            try:
-                os.remove(src_path)
-            except OSError:
-                pass
+            # src_path is kept (not deleted) so /media/<job_id> can serve it
+            # for the transcript-synced player; see PLAN.md 2.9 for cleanup.
 
     return Response(
         generate(),
@@ -125,6 +123,14 @@ def download(job_id, kind):
     ext = ".txt" if kind == "txt" else ".srt"
     path = os.path.join(OUTPUT_DIR, job_id + ext)
     return send_file(path, as_attachment=True, download_name=f"transcript{ext}")
+
+
+@app.route("/media/<job_id>")
+def media(job_id):
+    matches = glob.glob(os.path.join(UPLOAD_DIR, job_id + ".*"))
+    if not matches:
+        return "", 404
+    return send_file(matches[0], conditional=True)
 
 
 if __name__ == "__main__":
